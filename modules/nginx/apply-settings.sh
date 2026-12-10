@@ -49,6 +49,9 @@ migrate_legacy_real_ip() {
         "$conf"
       echo "[Settings] Migrated legacy real_ip directives from ${base} to global nginx.conf"
     fi
+    if grep -qE '^[[:space:]]*set_real_ip_from[[:space:]]+' "$conf"; then
+      echo "[Settings] WARNING: ${base} still contains set_real_ip_from; global real_ip settings (Cloudflare / NGINX_TRUSTED_IPS) will be ignored for that server block."
+    fi
   done
 }
 
