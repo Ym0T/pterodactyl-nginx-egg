@@ -33,6 +33,7 @@
 - [Change PHP version](#change-php-version)
 - [PHP extensions](#php-extensions)
 - [Static / SPA mode (disable PHP)](#static--spa-mode-disable-php)
+- [Real IP & Cloudflare IPs](#real-ip--cloudflare-ips)
 - [Notes](#notes)
 - [License](#license)
 
@@ -46,6 +47,7 @@
 - 📦 Composer Module: Installs packages from `composer.json` or a fallback variable  
 - 🔐 ionCube Loader: Auto-detected and enabled for encrypted PHP  
 - 🌐 Cloudflare Tunnel: Secure tunnel with token validation  
+- 🛡️ Real IP / Reverse Proxy: Automatic Cloudflare IP updates & custom trusted proxy CIDRs  
 - 🚀 PHP-NGINX Startup: Auto-detects PHP-FPM version, runs NGINX in foreground  
 - 🗂️ Static / SPA mode: Run NGINX without PHP-FPM for Angular, React, Vue & co.  
 - 🖥️ Multi-arch support: AMD64 & ARM64  
@@ -424,6 +426,24 @@ With `PHP_STATUS=1` (default) everything behaves as before.
    If you haven't customised `default.conf`, you can also copy `nginx/conf.d/default.conf.example` over it. The `listen` port is set by the panel on every start.
 
 The included file is regenerated on every start from `nginx/snippets/php-enabled.conf` or `nginx/snippets/php-disabled.conf`, depending on `PHP_STATUS`, so don't edit it. If PHP is disabled and no server block includes it, a warning is printed to the console.
+
+<br>
+
+## Real IP & Cloudflare IPs
+
+Nginx is pre-configured globally in `nginx/nginx.conf` to restore the real visitor IP (`real_ip_header X-Forwarded-For;` and `real_ip_recursive on;`) when running behind Docker internal networks (`127.0.0.1`, `172.16.0.0/12`), Cloudflare, or your own reverse proxy.
+
+### Cloudflare IPs (`CLOUDFLARE_IPS_STATUS`)
+
+- Set `Enable Cloudflare IPs Module` (`CLOUDFLARE_IPS_STATUS`) to `1` or `true` in the Startup tab (default: `0`).
+- On container startup, before Nginx starts, it fetches Cloudflare's official IPv4 and IPv6 CIDR ranges and writes `set_real_ip_from` directives to `/home/container/nginx/conf.d/cloudflare_real_ip.conf`.
+- Execution details are logged to `/home/container/logs/cloudflare_update.log`. If the download fails, the previous configuration is preserved so Nginx can still start safely.
+
+### Custom Trusted Proxy IPs (`NGINX_TRUSTED_IPS`)
+
+- Set `Nginx Trusted Proxy IPs` (`NGINX_TRUSTED_IPS`) in the Startup tab to a comma- or space-separated list of additional trusted IP/CIDR ranges (e.g. `192.168.0.0/24, 10.0.0.0/8`).
+- On startup, valid entries are written as `set_real_ip_from` directives to `/home/container/nginx/conf.d/trusted_real_ip.conf` (invalid entries are skipped with a console warning).
+- Leave empty if you only need Docker's internal networks or Cloudflare.
 
 <br>
 
