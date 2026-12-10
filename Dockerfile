@@ -1,6 +1,6 @@
 FROM debian:bookworm-slim
 
-LABEL author="Ym0t" maintainer="YmoT@tuta.com"
+LABEL author="Ym0t" maintainer="ym0t@tuta.com"
 
 ARG PHP_VERSION
 # Set by the workflow. A changed value invalidates the build cache of the RUN below,

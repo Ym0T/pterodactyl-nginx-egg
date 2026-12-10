@@ -69,6 +69,24 @@ if is_enabled "$PHP_STATUS"; then
     }
 else
   select_php_mode php-disabled.conf
+  # HTML gets "no-cache" through the $static_expires map in nginx/nginx.conf. Left out if
+  # that map is missing (an own or older nginx.conf, e.g. restored from an update backup),
+  # or if nginx/conf.d has own expires or Cache-Control rules: those win, and an own
+  # "expires" in the server block doesn't clash with ours.
+  if ! grep -qsE '^[^#]*map[[:space:]].*\$static_expires' "$NGINX_CONF"; then
+    sed -i '/^expires \$static_expires;/d' "$PHP_MODE_CONF" 2>/dev/null || true
+    echo -e "${WHITE}[Startup] nginx.conf has no \$static_expires map (own or older nginx.conf?), HTML caching is left unchanged${NC}"
+  elif grep -qsiE '^[^#]*(expires|cache-control)' "${NGINX_PREFIX}/nginx/conf.d/"*.conf "${NGINX_PREFIX}/nginx/sites-enabled/"*; then
+    sed -i '/^expires \$static_expires;/d' "$PHP_MODE_CONF" 2>/dev/null || true
+    echo -e "${WHITE}[Startup] Own expires/Cache-Control rules found, HTML caching is left to them${NC}"
+  elif grep -qs '^expires \$static_expires;' "$PHP_MODE_CONF"; then
+    # An own "expires" in a file outside nginx/conf.d would clash with ours in the server block
+    nginx_test=$(nginx -t -q -c "$NGINX_CONF" -p "$NGINX_PREFIX" -e /dev/stderr 2>&1) || true
+    if [[ "$nginx_test" == *'"expires" directive is duplicate'* ]]; then
+      sed -i '/^expires \$static_expires;/d' "$PHP_MODE_CONF"
+      echo -e "${WHITE}[Startup] Own expires/Cache-Control rules found, HTML caching is left to them${NC}"
+    fi
+  fi
 
   header "[Startup] PHP disabled"
   echo -e "${WHITE}[Startup] PHP-FPM disabled (PHP_STATUS=${PHP_STATUS}) - serving static files, SPA fallback to /index.html${NC}"
