@@ -43,8 +43,10 @@ log() {
 
 log "Starting Cloudflare IP ranges update..."
 
-ipv4_list=$(curl -fsSL --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 3 "$IPV4_URL" 2>/dev/null || true)
-ipv6_list=$(curl -fsSL --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 3 "$IPV6_URL" 2>/dev/null || true)
+ipv4_list=$(curl -fsSL --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 3 "$IPV4_URL" 2>/dev/null) || ipv4_list=""
+ipv6_list=$(curl -fsSL --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 3 "$IPV6_URL" 2>/dev/null) || ipv6_list=""
+ipv4_list=$(grep -E '^[0-9a-fA-F.:]+/[0-9]{1,3}$' <<< "${ipv4_list//$'\r'/}" || true)
+ipv6_list=$(grep -E '^[0-9a-fA-F.:]+/[0-9]{1,3}$' <<< "${ipv6_list//$'\r'/}" || true)
 
 {
   echo "# Cloudflare Real IP configuration"
