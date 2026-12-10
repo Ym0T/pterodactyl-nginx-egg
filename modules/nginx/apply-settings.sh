@@ -8,6 +8,7 @@ NGINX_SITE="$ROOT/nginx/conf.d/default.conf"
 PANEL_DIR="$ROOT/php/conf.d"
 PANEL_INI="$PANEL_DIR/zz-panel.ini"
 PANEL_NGINX="$ROOT/nginx/conf.d/panel-extra.conf"
+TRUSTED_REAL_IP_CONF="$ROOT/nginx/conf.d/trusted_real_ip.conf"
 PHP_MODE_CONF="${PHP_MODE_CONF:-$ROOT/tmp/php-mode.conf}"
 
 size_or() {
@@ -26,6 +27,29 @@ number_or() {
   else
     printf '%s' "$fallback"
   fi
+}
+
+migrate_legacy_real_ip() {
+  local conf base
+  for conf in "$ROOT/nginx/conf.d/"*.conf; do
+    [[ -f "$conf" ]] || continue
+    base=$(basename "$conf")
+    case "$base" in
+      panel-extra.conf|trusted_real_ip.conf|cloudflare_real_ip.conf) continue ;;
+    esac
+    # Existing installs keep default.conf across auto-updates; remove the old
+    # server-block real_ip directives so global http-block rules take effect.
+    if grep -qE '^[[:space:]]*set_real_ip_from[[:space:]]+172\.18\.0\.0/16;' "$conf" \
+      && grep -qE '^[[:space:]]*real_ip_header[[:space:]]+CF-Connecting-IP;' "$conf"; then
+      sed -i -E \
+        -e '/^[[:space:]]*set_real_ip_from[[:space:]]+127\.0\.0\.1;[[:space:]]*$/d' \
+        -e '/^[[:space:]]*set_real_ip_from[[:space:]]+172\.18\.0\.0\/16;[[:space:]]*$/d' \
+        -e '/^[[:space:]]*real_ip_header[[:space:]]+CF-Connecting-IP;[[:space:]]*$/d' \
+        -e '/^[[:space:]]*real_ip_recursive[[:space:]]+on;[[:space:]]*$/d' \
+        "$conf"
+      echo "[Settings] Migrated legacy real_ip directives from ${base} to global nginx.conf"
+    fi
+  done
 }
 
 apply_panel_settings() {
@@ -77,10 +101,31 @@ EOF
     fi
   fi
 
+  migrate_legacy_real_ip
+
   if [[ -n "${NGINX_EXTRA_DIRECTIVES:-}" ]]; then
     printf '%s\n' "${NGINX_EXTRA_DIRECTIVES//$'\r'/}" > "$PANEL_NGINX"
   else
     printf '%s\n' '# none' > "$PANEL_NGINX"
+  fi
+
+  if [[ -n "${NGINX_TRUSTED_IPS:-}" ]]; then
+    local normalized_ips ip
+    normalized_ips="${NGINX_TRUSTED_IPS//$'\r'/}"
+    normalized_ips="${normalized_ips//,/ }"
+    : > "$TRUSTED_REAL_IP_CONF"
+    for ip in $normalized_ips; do
+      if [[ "$ip" =~ ^[0-9a-fA-F.:/]+$ ]]; then
+        printf 'set_real_ip_from %s;\n' "$ip" >> "$TRUSTED_REAL_IP_CONF"
+      else
+        echo "[Settings] WARNING: Ignoring invalid NGINX_TRUSTED_IPS entry: ${ip}"
+      fi
+    done
+    if [[ ! -s "$TRUSTED_REAL_IP_CONF" ]]; then
+      printf '%s\n' '# none' > "$TRUSTED_REAL_IP_CONF"
+    fi
+  else
+    printf '%s\n' '# none' > "$TRUSTED_REAL_IP_CONF"
   fi
 
   echo "[Settings] PHP memory=${memory} upload=${upload_size} post=${post_size} execution=${execution}s children=${children} body=${body}"
