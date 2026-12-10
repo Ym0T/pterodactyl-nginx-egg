@@ -173,6 +173,16 @@
             "field_type": "text"
         },
         {
+            "name": "Enable Cloudflare IPs Module",
+            "description": "Fetch Cloudflare IPv4\/IPv6 ranges on startup and configure Nginx set_real_ip_from rules automatically.\r\n\r\n0 = false (default)\r\n1 = true",
+            "env_variable": "CLOUDFLARE_IPS_STATUS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
             "name": "Enable Composer Module",
             "description": "Enable or disable Composer package installation",
             "env_variable": "COMPOSER_STATUS",
