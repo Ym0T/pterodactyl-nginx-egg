@@ -42,7 +42,7 @@
 
 - 🔄 **Auto-Update**: Automatically checks for and applies signed updates via the open-source [GitHub Version API](https://github.com/Ym0T/github-version-api)
 - 🧹 LogCleaner: Cleans `/tmp` and old logs (dry-run supported)  
-- 🌱 Git Module: Auto `git pull` on restart  
+- 🌱 Git Module: Updates your repository on every restart  
 - 📦 Composer Module: Installs packages from `composer.json` or a fallback variable  
 - 🔐 ionCube Loader: Auto-detected and enabled for encrypted PHP  
 - 🌐 Cloudflare Tunnel: Secure tunnel with token validation  
@@ -252,6 +252,7 @@ Examples:
 
 - Make sure package names and versions exist on [Packagist](https://packagist.org/).  
 - Incorrect inputs can cause installation errors visible in the server console.  
+- If the installation fails but packages from an earlier install are in `vendor/`, the server still starts with them. Without them the start stops.  
 - Installing many or complex packages can increase startup time.  
 - Composer must be pre-installed in the container environment (this egg includes it).  
 
@@ -320,7 +321,8 @@ With **Cloudflared**, you can create a secure tunnel to your server, making it a
 - Specify your Git repository URL in the `GIT_ADDRESS` variable  
 - Enable Git by setting the `GIT_STATUS` variable to `1` or `true`  
 - On server creation, your repo will be cloned into the `www` folder  
-- On each restart, `git pull` runs to update the files  
+- On each restart the files are updated from `GIT_BRANCH` (or the branch that is checked out). Only fast-forwards, never merge commits  
+- After a force push the update fails and the server starts with the current files. Set `Git Reset` (`GIT_RESET`) to `1` to always match the remote branch exactly: local commits and changes to tracked files in `www` are discarded, untracked files like `.env`, `vendor/` and uploads stay  
 
 <br>
 
@@ -407,6 +409,8 @@ Pure static sites and prebuilt single page applications (Angular, React, Vue, ..
 
 - PHP-FPM is not started, which saves its memory.
 - NGINX serves the files in `www` and falls back to `/index.html` for unknown paths, so client-side routing works on deep links and reloads.
+- Missing files (scripts, stylesheets, images, ...) get a real `404` instead of `index.html`, for example an old `/assets/index-1a2b3c4d.js` that a browser tab from before your last upload still asks for.
+- HTML is sent with `Cache-Control: no-cache`, so browsers check for a new version on every visit and don't keep an old `index.html` after an update. If your server block has its own `expires` or `Cache-Control` rules, those are used instead.
 - Requests to `.php` files return `404`, PHP source code is never delivered as plain text.
 - Composer and cron jobs keep working, they use the PHP CLI of the image.
 
@@ -460,3 +464,11 @@ Contributions are always welcome! Feel free to open an [issue](https://github.co
 
 
 Forked and adapted from: https://gitlab.com/tenten8401/pterodactyl-nginx
+
+<br>
+
+<div align="center">
+
+Egg by [Ym0T](https://github.com/Ym0T)
+
+</div>

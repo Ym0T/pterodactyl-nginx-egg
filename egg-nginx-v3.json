@@ -104,8 +104,18 @@
         },
         {
             "name": "Enable Git Module",
-            "description": "Set to true to enable the Git update module, or false to disable it.",
+            "description": "Set to 1 to update www\/ from the Git repository on every start (Git Branch, or the branch that is checked out).",
             "env_variable": "GIT_STATUS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Reset",
+            "description": "Only with the Git module.\n\n0 = fast-forward only (default). If the branch was rewritten (force push) or local changes are in the way, the server starts with the current code.\n1 = make www\/ match the remote branch exactly on every start, also after a force push. Local commits and changes to tracked files in www\/ are discarded; untracked files (.env, vendor\/, uploads) stay.",
+            "env_variable": "GIT_RESET",
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,

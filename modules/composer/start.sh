@@ -33,6 +33,18 @@ fi
 mkdir -p "$CACHE_DIR"
 export COMPOSER_CACHE_DIR="$CACHE_DIR"
 
+# A failed install (e.g. Packagist or GitHub unreachable) doesn't take the site
+# offline while the packages of an earlier install are still in vendor/: the
+# server then starts with those. Without them the start stops.
+composer_failed() {
+  echo -e "${RED}[Composer] ERROR: Composer failed, see the output above.${NC}"
+  if [[ -f "$WWW_DIR/vendor/autoload.php" ]]; then
+    echo -e "${YELLOW}[Composer] Starting with the packages that are already in vendor/. They stay in use until an install succeeds again.${NC}"
+    exit 0
+  fi
+  exit 1
+}
+
 # Start installation header
 header "Installing Composer packages"
 
@@ -41,7 +53,8 @@ if [[ -f "$COMPOSER_JSON" ]]; then
   echo -e "${WHITE}[Composer] composer.json found. Running install...${NC}"
   composer install \
     --working-dir="$WWW_DIR" \
-    --no-interaction --ansi
+    --no-interaction --ansi \
+    || composer_failed
   header "Composer install complete"
 
 # Fallback to COMPOSER_MODULES if composer.json is missing
@@ -49,7 +62,8 @@ elif [[ -n "$COMPOSER_MODULES" ]]; then
   echo -e "${WHITE}[Composer] composer.json not found. Installing from COMPOSER_MODULES: $COMPOSER_MODULES${NC}"
   composer require $COMPOSER_MODULES \
     --working-dir="$WWW_DIR" \
-    --no-interaction --ansi
+    --no-interaction --ansi \
+    || composer_failed
   header "Composer module installation complete"
 
 # No installation source found

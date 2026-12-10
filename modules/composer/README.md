@@ -26,6 +26,7 @@ This module installs Composer packages at container startup based on either a `c
 2. If `composer.json` exists in the working directory, `composer install` is executed.
 3. If no `composer.json` is found but `COMPOSER_MODULES` is set, `composer require` installs the specified packages.
 4. If neither source is available, the script skips installation.
+5. If Composer fails (e.g. Packagist or GitHub is unreachable), the error is shown in the console. If `vendor/autoload.php` from an earlier install exists, the server starts with those packages; otherwise the start stops.
 
 ## Script Details
 
