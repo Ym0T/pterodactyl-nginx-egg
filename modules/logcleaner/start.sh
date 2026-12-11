@@ -49,6 +49,9 @@ delete_path() {
 # Start
 header "[Logcleaner] Starting log cleanup"
 
+# Ensure directories exist
+mkdir -p "$LOG_DIR" "$TMP_DIR"
+
 # Remove temporary files
 statusMessage "[Logcleaner] Removing temporary files and directories"
 if compgen -G "$TMP_DIR/*" > /dev/null; then
@@ -61,7 +64,7 @@ fi
 
 # Clean large logs
 statusMessage "[Logcleaner] Cleaning logs larger than ${MAX_SIZE_MB}MB"
-mapfile -t large_logs < <(find "$LOG_DIR" -type f -name '*.log' -size +${MAX_SIZE_MB}M)
+mapfile -t large_logs < <(find "$LOG_DIR" -type f -name '*.log' -size +${MAX_SIZE_MB}M 2>/dev/null || true)
 if (( ${#large_logs[@]} )); then
   for file in "${large_logs[@]}"; do
     delete_path "$file"
@@ -72,7 +75,7 @@ fi
 
 # Clean old logs
 statusMessage "[Logcleaner] Cleaning logs older than ${MAX_AGE_DAYS} days"
-mapfile -t old_logs < <(find "$LOG_DIR" -type f -name '*.log' -mtime +${MAX_AGE_DAYS})
+mapfile -t old_logs < <(find "$LOG_DIR" -type f -name '*.log' -mtime +${MAX_AGE_DAYS} 2>/dev/null || true)
 if (( ${#old_logs[@]} )); then
   for file in "${old_logs[@]}"; do
     delete_path "$file"

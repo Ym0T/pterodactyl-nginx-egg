@@ -39,6 +39,10 @@ if [[ -z "$CLOUDFLARED_TOKEN" ]]; then
   exit 0
 fi
 
+# Ensure log directory exists
+mkdir -p "$(dirname "$CLOUDFLARED_LOG_FILE")"
+mkdir -p "$(dirname "$CLOUDFLARED_PID_FILE")"
+
 # Note: flags must appear before 'run'
 cloudflared tunnel --no-autoupdate run --token "$CLOUDFLARED_TOKEN" \
   > "$CLOUDFLARED_LOG_FILE" 2>&1 &
