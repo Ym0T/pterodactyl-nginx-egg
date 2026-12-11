@@ -28,6 +28,7 @@ This script initializes PHP-FPM and NGINX for the container in a robust and conf
 - The script expects `PHP_VERSION` to be provided. It defaults to `8.4` if unset.
 - On every start it copies `nginx/snippets/php-enabled.conf` or `nginx/snippets/php-disabled.conf` (depending on `PHP_STATUS`) to `/home/container/tmp/php-mode.conf`, which the server blocks in `nginx/conf.d/` include.
 - If PHP is disabled and no server block includes `php-mode.conf` (e.g. an old `default.conf`), a warning is printed.
+- On startup, legacy stock `real_ip` directives in `nginx/conf.d/*.conf` are migrated to the global `nginx.conf` `http` block. If a custom `set_real_ip_from` directive remains in `nginx/conf.d/` after migration (for example, if `real_ip_header` was changed to `X-Forwarded-For` or custom `set_real_ip_from` rules were added), a warning is printed because server-block `set_real_ip_from` rules override the global Cloudflare and `NGINX_TRUSTED_IPS` lists.
 - Uses strict shell flags and a trap for error reporting.
 - Color codes and header functions improve readability and maintainability.
 

@@ -183,6 +183,16 @@
             "field_type": "text"
         },
         {
+            "name": "Enable Cloudflare IPs Module",
+            "description": "Fetch Cloudflare IPv4\/IPv6 ranges on startup and configure Nginx set_real_ip_from rules automatically.\r\n\r\n0 = false (default)\r\n1 = true",
+            "env_variable": "CLOUDFLARE_IPS_STATUS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
             "name": "Enable Composer Module",
             "description": "Enable or disable Composer package installation",
             "env_variable": "COMPOSER_STATUS",
@@ -380,6 +390,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:5000",
+            "field_type": "text"
+        },
+        {
+            "name": "Nginx Trusted Proxy IPs",
+            "description": "Comma or space-separated list of additional trusted IP\/CIDR ranges for set_real_ip_from (e.g. 192.168.0.0\/24, 10.0.0.0\/8).",
+            "env_variable": "NGINX_TRUSTED_IPS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000",
             "field_type": "text"
         }
     ]
