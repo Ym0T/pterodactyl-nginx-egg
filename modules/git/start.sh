@@ -151,6 +151,7 @@ if [[ "$GIT_RESET" =~ ^(true|1)$ ]]; then
   # Match the remote branch exactly, even after a force push. Local commits and
   # changes to tracked files are discarded; untracked files (.env, dependencies,
   # build output) stay.
+  echo -e "${WHITE}[Git] GIT_RESET enabled: resetting '${branch}' to ${target}…${NC}"
   if ! git checkout --quiet --force -B "$branch" "$target"; then
     echo -e "${RED}[Git] Failed to reset to ${target}. Starting with the current code.${NC}"
     exit 0

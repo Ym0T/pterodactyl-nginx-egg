@@ -44,7 +44,18 @@ With `GIT_RESET=1` the module runs the equivalent of `git fetch` and `git reset 
 ───────────────────────────────────────────────
 [Git] Checking & Updating Repository
 [Git] No credentials provided; using existing configuration.
-[Git] Fetching branch 'main'…
+[Git] Fetching origin/main…
+[Git] Updated main: 3b8c1bf → a92bf16.
+```
+
+With `GIT_RESET=1` an extra line shows that the reset mode is on:
+
+```bash
+───────────────────────────────────────────────
+[Git] Checking & Updating Repository
+[Git] No credentials provided; using existing configuration.
+[Git] Fetching origin/main…
+[Git] GIT_RESET enabled: resetting 'main' to origin/main…
 [Git] Updated main: 3b8c1bf → a92bf16.
 ```
 
