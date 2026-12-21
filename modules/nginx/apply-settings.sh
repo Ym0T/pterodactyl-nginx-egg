@@ -35,7 +35,17 @@ migrate_legacy_real_ip() {
     [[ -f "$conf" ]] || continue
     base=$(basename "$conf")
     case "$base" in
-      panel-extra.conf|trusted_real_ip.conf|cloudflare_real_ip.conf) continue ;;
+      panel-extra.conf|trusted_real_ip.conf) continue ;;
+      cloudflare_real_ip.conf)
+        if grep -qE '^[[:space:]]*(real_ip_header|real_ip_recursive)[[:space:]]+' "$conf"; then
+          sed -i -E \
+            -e '/^[[:space:]]*real_ip_header[[:space:]]+/d' \
+            -e '/^[[:space:]]*real_ip_recursive[[:space:]]+/d' \
+            "$conf"
+          echo "[Settings] Removed legacy real_ip_header/real_ip_recursive from ${base}"
+        fi
+        continue
+        ;;
     esac
     # Existing installs keep default.conf across auto-updates; remove the old
     # server-block real_ip directives so global http-block rules take effect.
