@@ -124,6 +124,7 @@ RUN apt-get update && apt-get install -y \
     # Optional packages (may not be available for all PHP versions,
     # e.g. igbinary, protobuf and memcached were not yet packaged for PHP 8.6 at its release)
     && apt-get install -y --no-install-recommends php${PHP_VERSION}-igbinary || true \
+    && apt-get install -y --no-install-recommends php${PHP_VERSION}-apcu || true \
     && apt-get install -y --no-install-recommends php${PHP_VERSION}-protobuf || true \
     && apt-get install -y --no-install-recommends php${PHP_VERSION}-memcache || true \
     && apt-get install -y --no-install-recommends php${PHP_VERSION}-memcached || true \
