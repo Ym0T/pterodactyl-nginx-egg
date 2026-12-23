@@ -39,6 +39,21 @@ else
     # Optional: desired branch; empty means remote's default branch
     GIT_BRANCH="${GIT_BRANCH:-}"
 
+    # Never wait for a username/password: fail immediately instead of hanging the installer
+    export GIT_TERMINAL_PROMPT=0
+    export GIT_ASKPASS=/bin/true
+    export GCM_INTERACTIVE=never
+
+    # Run a git command, show its output in the panel with the access token masked
+    git_run() {
+        local out rc
+        out=$(timeout 300 git "$@" 2>&1); rc=$?
+        [ -n "${ACCESS_TOKEN}" ] && out=${out//"${ACCESS_TOKEN}"/***}
+        [ -n "${out}" ] && echo "${out}"
+        if [ "${rc}" -eq 124 ]; then echo "[Git] Error: git timed out after 300 seconds."; fi
+        return "${rc}"
+    }
+
     # Add .git suffix to GIT_ADDRESS if it's not present
     if [[ ${GIT_ADDRESS} != *.git ]]; then
         GIT_ADDRESS="${GIT_ADDRESS}.git"
@@ -98,17 +113,17 @@ else
             # - Else: fetch/prune and pull the current tracking branch
             if [ -n "${GIT_BRANCH}" ]; then
                 echo "[Git] Updating specific branch '${GIT_BRANCH}'."
-                git fetch --prune origin "${GIT_BRANCH}" || { echo "[Git] Error: git fetch failed for branch '${GIT_BRANCH}'."; exit 12; }
+                git_run fetch --prune origin "${GIT_BRANCH}" || { echo "[Git] Error: git fetch failed for branch '${GIT_BRANCH}'."; exit 12; }
                 if git show-ref --verify --quiet "refs/heads/${GIT_BRANCH}"; then
                     git checkout "${GIT_BRANCH}" || { echo "[Git] Error: git checkout '${GIT_BRANCH}' failed."; exit 12; }
                 else
                     git checkout -b "${GIT_BRANCH}" "origin/${GIT_BRANCH}" || { echo "[Git] Error: creating local branch '${GIT_BRANCH}' failed."; exit 12; }
                 fi
-                git pull --ff-only origin "${GIT_BRANCH}" || { echo "[Git] Error: git pull failed for branch '${GIT_BRANCH}'."; exit 12; }
+                git_run pull --ff-only origin "${GIT_BRANCH}" || { echo "[Git] Error: git pull failed for branch '${GIT_BRANCH}'."; exit 12; }
             else
                 echo "[Git] Updating current tracking branch."
-                git fetch --prune origin || { echo "[Git] Error: git fetch failed."; exit 12; }
-                git pull --ff-only || { echo "[Git] Error: git pull failed for 'www'."; exit 12; }
+                git_run fetch --prune origin || { echo "[Git] Error: git fetch failed."; exit 12; }
+                git_run pull --ff-only || { echo "[Git] Error: git pull failed for 'www'."; exit 12; }
             fi
         else
             echo "[Git] Error: Repository origin does not match the provided GIT_ADDRESS in 'www'."
@@ -119,13 +134,13 @@ else
         echo "[Git] /mnt/server/www directory is empty. Cloning into /mnt/server/www."
         if [ -n "${GIT_BRANCH}" ]; then
             # Clone only the specified branch for efficiency
-            git clone --branch "${GIT_BRANCH}" --single-branch ${GIT_ADDRESS} . > /dev/null 2>&1 \
+            git_run clone --branch "${GIT_BRANCH}" --single-branch "${GIT_ADDRESS}" . \
               && echo "[Git] Repository cloned successfully (branch '${GIT_BRANCH}')." \
-              || { echo "[Git] Error: git clone failed for 'www' (branch '${GIT_BRANCH}')."; exit 14; }
+              || { find /mnt/server/www -mindepth 1 -delete; echo "[Git] Error: git clone failed for 'www' (branch '${GIT_BRANCH}'). For private repositories check GIT_ADDRESS, USERNAME and ACCESS_TOKEN."; exit 14; }
         else
-            git clone ${GIT_ADDRESS} . > /dev/null 2>&1 \
+            git_run clone "${GIT_ADDRESS}" . \
               && echo "[Git] Repository cloned successfully." \
-              || { echo "[Git] Error: git clone failed for 'www'."; exit 14; }
+              || { find /mnt/server/www -mindepth 1 -delete; echo "[Git] Error: git clone failed for 'www'. For private repositories check GIT_ADDRESS, USERNAME and ACCESS_TOKEN."; exit 14; }
         fi
     fi
 fi
